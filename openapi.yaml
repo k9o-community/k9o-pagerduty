@@ -1,0 +1,168 @@
+openapi: "3.1.0"
+info:
+  title: PagerDuty Runtime API
+  description: |
+    PagerDuty incident lifecycle (trigger/ack/resolve) + on-call escalation policy queries.
+
+    OpenAPI 3.1.0 +
+    v2.5.68 server URL grammar + snake_case operationId + grounded schemas +
+    K9oErrorEnvelope component per broadcast-011 Rule 1+2.
+  version: "1.0.0"
+  contact: { name: Kilimanjaro, url: https://kilimanjaro.dev }
+
+servers:
+  - url: "{baseUrl}/@{projectSlug}/extensions/pagerduty/v1"
+    description: PagerDuty Runtime API (project-scoped, v2.5.68 URL grammar)
+    variables:
+      baseUrl:
+        default: "https://{orgSlug}.{apiHost}"
+        description: Org-scoped API base per subdomain routing mode
+      projectSlug:
+        default: "my-project"
+        description: Project slug (kebab-case; `[a-z][a-z0-9-]{1,62}`)
+
+tags:
+  - { name: lifecycle }
+  - { name: incidents }
+  - { name: schedules }
+
+paths:
+
+  /install:
+    post:
+      operationId: install
+      summary: Install / re-install extension
+      tags: [lifecycle]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, additionalProperties: true } } }
+      responses:
+        "200":
+          description: Success
+          content: { application/json: { schema: { type: object, additionalProperties: true } } }
+        "4XX":
+          description: Client error
+          content: { application/json: { schema: { $ref: "#/components/schemas/K9oErrorEnvelope" } } }
+        "5XX":
+          description: Server error
+          content: { application/json: { schema: { $ref: "#/components/schemas/K9oErrorEnvelope" } } }
+
+  /uninstall:
+    post:
+      operationId: uninstall
+      summary: Uninstall extension
+      tags: [lifecycle]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, additionalProperties: true } } }
+      responses:
+        "200":
+          description: Success
+          content: { application/json: { schema: { type: object, additionalProperties: true } } }
+        "4XX":
+          description: Client error
+          content: { application/json: { schema: { $ref: "#/components/schemas/K9oErrorEnvelope" } } }
+        "5XX":
+          description: Server error
+          content: { application/json: { schema: { $ref: "#/components/schemas/K9oErrorEnvelope" } } }
+
+  /incidents:
+    post:
+      operationId: incident_trigger
+      summary: Trigger incident
+      tags: [incidents]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, additionalProperties: true } } }
+      responses:
+        "200":
+          description: Success
+          content: { application/json: { schema: { type: object, additionalProperties: true } } }
+        "4XX":
+          description: Client error
+          content: { application/json: { schema: { $ref: "#/components/schemas/K9oErrorEnvelope" } } }
+        "5XX":
+          description: Server error
+          content: { application/json: { schema: { $ref: "#/components/schemas/K9oErrorEnvelope" } } }
+
+  /incidents/{incident_id}/acknowledge:
+    post:
+      operationId: incident_acknowledge
+      summary: Acknowledge incident
+      tags: [incidents]
+      parameters:
+        - { name: incident_id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, additionalProperties: true } } }
+      responses:
+        "200":
+          description: Success
+          content: { application/json: { schema: { type: object, additionalProperties: true } } }
+        "4XX":
+          description: Client error
+          content: { application/json: { schema: { $ref: "#/components/schemas/K9oErrorEnvelope" } } }
+        "5XX":
+          description: Server error
+          content: { application/json: { schema: { $ref: "#/components/schemas/K9oErrorEnvelope" } } }
+
+  /incidents/{incident_id}/resolve:
+    post:
+      operationId: incident_resolve
+      summary: Resolve incident
+      tags: [incidents]
+      parameters:
+        - { name: incident_id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, additionalProperties: true } } }
+      responses:
+        "200":
+          description: Success
+          content: { application/json: { schema: { type: object, additionalProperties: true } } }
+        "4XX":
+          description: Client error
+          content: { application/json: { schema: { $ref: "#/components/schemas/K9oErrorEnvelope" } } }
+        "5XX":
+          description: Server error
+          content: { application/json: { schema: { $ref: "#/components/schemas/K9oErrorEnvelope" } } }
+
+  /schedules/{schedule_id}/on-call:
+    get:
+      operationId: schedules_oncall
+      summary: Get on-call for schedule
+      tags: [schedules]
+      parameters:
+        - { name: schedule_id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Success
+          content: { application/json: { schema: { type: object, additionalProperties: true } } }
+        "4XX":
+          description: Client error
+          content: { application/json: { schema: { $ref: "#/components/schemas/K9oErrorEnvelope" } } }
+        "5XX":
+          description: Server error
+          content: { application/json: { schema: { $ref: "#/components/schemas/K9oErrorEnvelope" } } }
+
+components:
+  schemas:
+    K9oErrorEnvelope:
+      type: object
+      required: [ok, error, code]
+      properties:
+        ok: { type: boolean, enum: [false] }
+        error: { type: string }
+        code:
+          type: string
+          enum:
+            - K9O_VALIDATION_ERROR
+            - K9O_UNAUTHORIZED
+            - K9O_FORBIDDEN
+            - K9O_NOT_FOUND
+            - K9O_RATE_LIMITED
+            - K9O_BFF_INTERNAL_ERROR
+            - K9O_WEBHOOK_SIGNATURE_INVALID
+            - PAGERDUTY_RATE_LIMITED
+            - PAGERDUTY_INVALID_SERVICE
+            - PAGERDUTY_ESCALATION_POLICY_NOT_FOUND
